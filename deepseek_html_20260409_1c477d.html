@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>BD CLUB | Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0c12; color: #ffffff; }
+        :root { --primary: #00e676; --primary-glow: 0 0 12px #00e676; --red: #ff3b6f; --violet: #c084fc; --card: #13161f; --border: #1e2433; }
+        
+        .admin-container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .admin-header { background: var(--card); padding: 16px 24px; border-radius: 24px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .admin-header h1 { font-size: 1.8rem; background: linear-gradient(135deg, #fff, var(--primary)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .admin-stats { display: flex; gap: 20px; flex-wrap: wrap; }
+        .stat-card { background: #0a0c12; padding: 12px 24px; border-radius: 60px; border: 1px solid var(--border); }
+        .stat-card span { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+        
+        .nav-tabs { display: flex; background: var(--card); border-radius: 60px; padding: 5px; margin-bottom: 25px; gap: 6px; flex-wrap: wrap; }
+        .nav-tab { padding: 12px 28px; background: transparent; border: none; border-radius: 50px; color: #8e98b3; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .nav-tab.active { background: var(--primary); color: #000; box-shadow: var(--primary-glow); }
+        
+        .panel { display: none; animation: fade 0.2s; }
+        .panel.active { display: block; }
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        
+        .card { background: var(--card); border-radius: 28px; padding: 24px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .card h2 { margin-bottom: 20px; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+        
+        .filter-bar { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+        .filter-bar input, .filter-bar select { background: #0a0c12; border: 1px solid var(--border); padding: 10px 16px; border-radius: 40px; color: white; font-size: 0.9rem; }
+        .filter-bar button { background: var(--primary); border: none; padding: 10px 20px; border-radius: 40px; font-weight: 700; color: #000; cursor: pointer; }
+        
+        table { width: 100%; border-collapse: collapse; overflow-x: auto; display: block; }
+        th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--primary); font-weight: 600; }
+        .status-badge { padding: 4px 12px; border-radius: 40px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+        .status-pending { background: #f39c1220; color: #f39c12; }
+        .status-approved { background: #00e67620; color: #00e676; }
+        .status-rejected { background: #ff3b6f20; color: #ff3b6f; }
+        .status-active { background: #00e67620; color: #00e676; }
+        .status-suspended { background: #ff3b6f20; color: #ff3b6f; }
+        
+        .btn-sm { padding: 6px 14px; border-radius: 40px; border: none; font-weight: 600; cursor: pointer; margin: 2px; }
+        .btn-approve { background: #00e676; color: #000; }
+        .btn-reject { background: #ff3b6f; color: white; }
+        .btn-suspend { background: #e67e22; color: white; }
+        .btn-activate { background: #2ecc71; color: white; }
+        .btn-delete { background: #c0392b; color: white; }
+        
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 0.8rem; color: #8e98b3; }
+        .form-group input, .form-group select { background: #0a0c12; border: 1px solid var(--border); padding: 12px 16px; border-radius: 40px; color: white; }
+        .submit-btn { background: var(--primary); border: none; padding: 12px 24px; border-radius: 40px; font-weight: 800; color: #000; cursor: pointer; }
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--card); padding: 28px; border-radius: 32px; width: 90%; max-width: 500px; border: 1px solid var(--primary); }
+        .modal-content h3 { margin-bottom: 20px; }
+        .modal-buttons { display: flex; gap: 12px; margin-top: 20px; justify-content: flex-end; }
+        
+        .auth-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, #0a0c12, #020408); }
+        .auth-card { background: var(--card); border-radius: 48px; padding: 32px 24px; width: 100%; max-width: 380px; border: 1px solid var(--primary); text-align: center; }
+        .auth-card h1 { color: var(--primary); margin-bottom: 20px; }
+        .auth-card input { width: 100%; margin-bottom: 15px; }
+        
+        .search-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        .search-box input { flex: 1; background: #0a0c12; border: 1px solid var(--border); padding: 12px 18px; border-radius: 40px; color: white; }
+        
+        @media (max-width: 768px) { .admin-container { padding: 12px; } th, td { font-size: 0.75rem; padding: 8px 6px; } .nav-tab { padding: 8px 16px; font-size: 0.8rem; } }
+    </style>
+</head>
+<body>
+<div id="authContainer" class="auth-container">
+    <div class="auth-card">
+        <h1><i class="fas fa-shield-alt"></i> ADMIN PANEL</h1>
+        <p style="margin-bottom: 20px;">BD CLUB Administration</p>
+        <div class="form-group">
+            <label>Admin Email</label>
+            <input type="email" id="adminEmail" placeholder="admin@bdclub.com">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="adminPassword" placeholder="••••••">
+        </div>
+        <button class="submit-btn" id="adminLoginBtn" style="width:100%;">LOGIN</button>
+        <p style="margin-top: 15px; font-size:0.8rem;">Demo: admin@bdclub.com / admin123</p>
+    </div>
+</div>
+
+<div class="admin-container" id="adminPanel" style="display:none;">
+    <div class="admin-header">
+        <h1><i class="fas fa-crown"></i> BD CLUB ADMIN</h1>
+        <div class="admin-stats">
+            <div class="stat-card"><i class="fas fa-users"></i> <span id="totalUsers">0</span> Users</div>
+            <div class="stat-card"><i class="fas fa-coins"></i> <span id="totalVolume">0</span> ৳ Volume</div>
+            <div class="stat-card"><i class="fas fa-clock"></i> <span id="pendingCount">0</span> Pending</div>
+            <button id="logoutAdminBtn" class="btn-sm" style="background:#ff3b6f; color:white;"><i class="fas fa-sign-out-alt"></i> Logout</button>
+        </div>
+    </div>
+    
+    <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="dashboard">📊 Dashboard</button>
+        <button class="nav-tab" data-tab="deposits">💰 Deposits</button>
+        <button class="nav-tab" data-tab="withdraws">🏧 Withdrawals</button>
+        <button class="nav-tab" data-tab="users">👥 Users</button>
+        <button class="nav-tab" data-tab="giftcodes">🎁 Gift Codes</button>
+        <button class="nav-tab" data-tab="settings">⚙️ Settings</button>
+    </div>
+    
+    <!-- Dashboard Panel -->
+    <div id="dashboardPanel" class="panel active">
+        <div class="card">
+            <h2><i class="fas fa-chart-line"></i> Quick Overview</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <div style="background:#0a0c12; padding:20px; border-radius:24px;"><small>Total Deposit</small><h2 style="color:var(--primary);" id="totalDeposit">0</h2></div>
+                <div style="background:#0a0c12; padding:20px; border-radius:24px;"><small>Total Withdraw</small><h2 style="color:#ff3b6f;" id="totalWithdraw">0</h2></div>
+                <div style="background:#0a0c12; padding:20px; border-radius:24px;"><small>Active Users</small><h2 id="activeUsers">0</h2></div>
+                <div style="background:#0a0c12; padding:20px; border-radius:24px;"><small>Total Bets</small><h2 id="totalBets">0</h2></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-history"></i> Recent Transactions</h2>
+            <div style="overflow-x: auto;"><table id="recentTransactionsTable"><thead><tr><th>Type</th><th>User</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+        </div>
+    </div>
+    
+    <!-- Deposits Panel -->
+    <div id="depositsPanel" class="panel">
+        <div class="card">
+            <h2><i class="fas fa-arrow-down"></i> Deposit Requests</h2>
+            <div class="filter-bar">
+                <select id="depositFilter"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+                <button id="refreshDepositsBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div style="overflow-x: auto;"><table id="depositsTable"><thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>TrxID</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
+        </div>
+    </div>
+    
+    <!-- Withdrawals Panel -->
+    <div id="withdrawsPanel" class="panel">
+        <div class="card">
+            <h2><i class="fas fa-arrow-up"></i> Withdrawal Requests</h2>
+            <div class="filter-bar">
+                <select id="withdrawFilter"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+                <button id="refreshWithdrawsBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+            </div>
+            <div style="overflow-x: auto;"><table id="withdrawsTable"><thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>Method</th><th>Account</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody><tr><td colspan="8">Loading...</td></tr></tbody></table></div>
+        </div>
+    </div>
+    
+    <!-- Users Panel -->
+    <div id="usersPanel" class="panel">
+        <div class="card">
+            <h2><i class="fas fa-users"></i> Manage Users</h2>
+            <div class="search-box"><input type="text" id="userSearch" placeholder="Search by phone, name or UID..."><button id="searchUserBtn"><i class="fas fa-search"></i> Search</button></div>
+            <div style="overflow-x: auto;"><table id="usersTable"><thead><tr><th>UID</th><th>Name</th><th>Phone</th><th>Deposit Bal</th><th>Winning Bal</th><th>Referrals</th><th>Status</th><th>Action</th></tr></thead><tbody><tr><td colspan="8">Loading...</td></tr></tbody></table></div>
+        </div>
+    </div>
+    
+    <!-- Gift Codes Panel -->
+    <div id="giftcodesPanel" class="panel">
+        <div class="card">
+            <h2><i class="fas fa-gift"></i> Create Gift Code</h2>
+            <div class="form-row">
+                <div class="form-group"><label>Amount (Bonus)</label><input type="number" id="giftAmount" placeholder="Enter amount" value="100"></div>
+                <div class="form-group"><label>Custom Code (optional)</label><input type="text" id="customCode" placeholder="Leave empty for auto"></div>
+                <div class="form-group"><label>Expiry Days</label><input type="number" id="expiryDays" value="30"></div>
+            </div>
+            <button class="submit-btn" id="createGiftBtn"><i class="fas fa-plus"></i> Generate Gift Code</button>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-list"></i> Existing Gift Codes</h2>
+            <div style="overflow-x: auto;"><table id="giftCodesTable"><thead><tr><th>Code</th><th>Amount</th><th>Status</th><th>Redeemed By</th><th>Created</th><th>Expiry</th><th>Action</th></tr></thead><tbody><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
+        </div>
+    </div>
+    
+    <!-- Settings Panel -->
+    <div id="settingsPanel" class="panel">
+        <div class="card">
+            <h2><i class="fas fa-headset"></i> Support Settings</h2>
+            <div class="form-group"><label>Support Link (WhatsApp/Telegram)</label><input type="text" id="supportLink" placeholder="https://wa.me/..."></div>
+            <div class="form-group"><label>Payment Number (bKash/Nagad)</label><input type="text" id="paymentNumber" placeholder="01838613781"></div>
+            <div class="form-group"><label>Min Bet</label><input type="number" id="minBet" value="3"></div>
+            <div class="form-group"><label>Min Deposit</label><input type="number" id="minDeposit" value="50"></div>
+            <div class="form-group"><label>Min Withdraw</label><input type="number" id="minWithdraw" value="100"></div>
+            <button class="submit-btn" id="saveSettingsBtn"><i class="fas fa-save"></i> Save Settings</button>
+        </div>
+        <div class="card">
+            <h2><i class="fas fa-bell"></i> System Notice</h2>
+            <div class="form-group"><label>Global Notice (shown to all users)</label><textarea id="globalNotice" rows="3" style="background:#0a0c12; border:1px solid var(--border); border-radius:20px; padding:12px; color:white;"></textarea></div>
+            <button class="submit-btn" id="updateNoticeBtn">Update Notice</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="actionModal" class="modal"><div class="modal-content"><h3 id="modalTitle">Confirm Action</h3><p id="modalMsg"></p><div class="modal-buttons"><button id="modalConfirmBtn" class="btn-approve">Confirm</button><button id="modalCancelBtn" class="btn-reject">Cancel</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-database-compat.js"></script>
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyDYSBIAyCgXqqN_GId6FZaWr8Du1CJxmL8", 
+        authDomain: "sft-team.firebaseapp.com", 
+        projectId: "sft-team", 
+        storageBucket: "sft-team.firebasestorage.app", 
+        messagingSenderId: "66561649134", 
+        appId: "1:66561649134:web:e00a3e652567ecdce006ff", 
+        measurementId: "G-19TDN9DESN" 
+    };
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+    
+    let currentAdmin = null;
+    let pendingAction = null;
+    
+    // Admin Login Check
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            // Check if admin
+            const adminSnap = await db.ref('admins/' + user.uid).once('value');
+            if (adminSnap.exists() && adminSnap.val().role === 'admin') {
+                currentAdmin = user;
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadAllData();
+                startRealtimeListeners();
+            } else {
+                auth.signOut();
+                showAuthError("Unauthorized access");
+            }
+        } else {
+            document.getElementById('authContainer').style.display = 'flex';
+            document.getElementById('adminPanel').style.display = 'none';
+        }
+    });
+    
+    // Admin Login
+    document.getElementById('adminLoginBtn').onclick = async () => {
+        const email = document.getElementById('adminEmail').value.trim();
+        const pass = document.getElementById('adminPassword').value;
+        if (!email || !pass) { alert("Enter email and password"); return; }
+        try {
+            const userCred = await auth.signInWithEmailAndPassword(email, pass);
+            const adminRef = await db.ref('admins/' + userCred.user.uid).once('value');
+            if (!adminRef.exists()) {
+                await auth.signOut();
+                alert("Not an admin account");
+            }
+        } catch(e) { alert("Login failed: " + e.message); }
+    };
+    
+    document.getElementById('logoutAdminBtn').onclick = () => auth.signOut();
+    
+    function showAuthError(msg) { alert(msg); }
+    
+    // Load all data
+    async function loadAllData() {
+        await Promise.all([loadDeposits(), loadWithdrawals(), loadUsers(), loadGiftCodes(), loadSettings(), loadStats()]);
+    }
+    
+    async function loadStats() {
+        const usersSnap = await db.ref('users').once('value');
+        let totalUsers = 0, totalDeposit = 0, totalWithdraw = 0, totalWinning = 0, activeCount = 0;
+        usersSnap.forEach(u => {
+            totalUsers++;
+            const data = u.val();
+            totalDeposit += data.depositBalance || 0;
+            totalWinning += data.winningBalance || 0;
+            if (data.status !== 'suspended') activeCount++;
+        });
+        const withdrawSnap = await db.ref('withdrawals').once('value');
+        withdrawSnap.forEach(w => { if(w.val().status === 'approved') totalWithdraw += w.val().amount || 0; });
+        document.getElementById('totalUsers').innerText = totalUsers;
+        document.getElementById('totalDeposit').innerText = totalDeposit.toFixed(2);
+        document.getElementById('totalWithdraw').innerText = totalWithdraw.toFixed(2);
+        document.getElementById('activeUsers').innerText = activeCount;
+        document.getElementById('totalVolume').innerText = (totalDeposit + totalWinning).toFixed(2);
+        
+        // Count pending
+        const pendingDeposits = await db.ref('deposits').orderByChild('status').equalTo('pending').once('value');
+        document.getElementById('pendingCount').innerText = pendingDeposits.size;
+        
+        // Load recent transactions
+        let recent = [];
+        const deposits = await db.ref('deposits').orderByChild('createdAt').limitToLast(5).once('value');
+        deposits.forEach(d => { recent.push({ type: 'Deposit', ...d.val(), id: d.key }); });
+        const withdrawals = await db.ref('withdrawals').orderByChild('createdAt').limitToLast(5).once('value');
+        withdrawals.forEach(w => { recent.push({ type: 'Withdraw', ...w.val(), id: w.key }); });
+        recent.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        let tbody = '';
+        for(let item of recent.slice(0,10)) {
+            let user = await db.ref('users/' + item.uid).once('value');
+            let userName = user.exists() ? (user.val().name || user.val().phone) : 'Unknown';
+            tbody += `<tr><td>${item.type}</td><td>${userName}</td><td>${item.amount}</td><td class="status-${item.status}">${item.status}</td><td>${new Date(item.createdAt).toLocaleString()}</td></tr>`;
+        }
+        document.querySelector('#recentTransactionsTable tbody').innerHTML = tbody || '<tr><td colspan="5">No transactions</td></tr>';
+    }
+    
+    async function loadDeposits() {
+        const snap = await db.ref('deposits').once('value');
+        let html = '';
+        for(let [key, dep] of Object.entries(snap.val() || {})) {
+            let user = await db.ref('users/' + dep.uid).once('value');
+            let phone = user.exists() ? (user.val().phone || 'N/A') : 'Unknown';
+            html += `<tr>
+                <td>${user.exists() ? user.val().name : 'Unknown'}</td>
+                <td>${phone}</td>
+                <td>৳${dep.amount}</td>
+                <td>${dep.transactionId || 'N/A'}</td>
+                <td><span class="status-badge status-${dep.status}">${dep.status}</span></td>
+                <td>${new Date(dep.createdAt).toLocaleString()}</td>
+                <td>${dep.status === 'pending' ? `<button class="btn-sm btn-approve" onclick="approveDeposit('${key}', ${dep.amount}, '${dep.uid}')">Approve</button> <button class="btn-sm btn-reject" onclick="rejectDeposit('${key}', '${dep.uid}')">Reject</button>` : '-'}</td>
+            </tr>`;
+        }
+        document.getElementById('depositsTable').innerHTML = `<thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>TrxID</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>${html || '<tr><td colspan="7">No deposits</td></tr>'}</tbody>`;
+    }
+    
+    async function loadWithdrawals() {
+        const snap = await db.ref('withdrawals').once('value');
+        let html = '';
+        for(let [key, wd] of Object.entries(snap.val() || {})) {
+            let user = await db.ref('users/' + wd.uid).once('value');
+            let phone = user.exists() ? (user.val().phone || 'N/A') : 'Unknown';
+            html += `<tr>
+                <td>${user.exists() ? user.val().name : 'Unknown'}</td>
+                <td>${phone}</td>
+                <td>৳${wd.amount}</td>
+                <td>${wd.method}</td>
+                <td>${wd.number}</td>
+                <td><span class="status-badge status-${wd.status}">${wd.status}</span></td>
+                <td>${new Date(wd.createdAt).toLocaleString()}</td>
+                <td>${wd.status === 'pending' ? `<button class="btn-sm btn-approve" onclick="approveWithdraw('${key}', ${wd.amount}, '${wd.uid}')">Approve</button> <button class="btn-sm btn-reject" onclick="rejectWithdraw('${key}', '${wd.uid}', ${wd.amount})">Reject</button>` : '-'}</td>
+            </tr>`;
+        }
+        document.getElementById('withdrawsTable').innerHTML = `<thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>Method</th><th>Account</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>${html || '<tr><td colspan="8">No withdrawals</td></tr>'}</tbody>`;
+    }
+    
+    async function loadUsers() {
+        const snap = await db.ref('users').once('value');
+        let html = '';
+        snap.forEach(user => {
+            const u = user.val();
+            html += `<tr>
+                <td>${u.uiId || 'N/A'}</td>
+                <td>${u.name || 'N/A'}</td>
+                <td>${u.phone || 'N/A'}</td>
+                <td>৳${(u.depositBalance||0).toFixed(2)}</td>
+                <td>৳${(u.winningBalance||0).toFixed(2)}</td>
+                <td>${u.totalReferrals||0}</td>
+                <td><span class="status-badge status-${u.status === 'suspended' ? 'suspended' : 'active'}">${u.status || 'active'}</span></td>
+                <td>
+                    <button class="btn-sm ${u.status === 'suspended' ? 'btn-activate' : 'btn-suspend'}" onclick="toggleUserStatus('${user.key}', '${u.status}')">${u.status === 'suspended' ? 'Activate' : 'Suspend'}</button>
+                    <button class="btn-sm btn-delete" onclick="deleteUser('${user.key}')">Delete</button>
+                    <button class="btn-sm" style="background:#3498db;" onclick="addBalance('${user.key}')">Add Balance</button>
+                </td>
+            </tr>`;
+        });
+        document.getElementById('usersTable').innerHTML = `<thead><tr><th>UID</th><th>Name</th><th>Phone</th><th>Deposit Bal</th><th>Winning Bal</th><th>Referrals</th><th>Status</th><th>Action</th></tr></thead><tbody>${html || '<tr><td colspan="8">No users</td></tr>'}</tbody>`;
+    }
+    
+    async function loadGiftCodes() {
+        const snap = await db.ref('giftCodes').once('value');
+        let html = '';
+        snap.forEach(code => {
+            const c = code.val();
+            html += `<tr>
+                <td><code>${c.code}</code></td>
+                <td>৳${c.amount}</td>
+                <td><span class="status-badge status-${c.status}">${c.status}</span></td>
+                <td>${c.redeemedBy || '-'}</td>
+                <td>${new Date(c.createdAt).toLocaleString()}</td>
+                <td>${c.expiry ? new Date(c.expiry).toLocaleString() : '-'}</td>
+                <td><button class="btn-sm btn-delete" onclick="deleteGiftCode('${code.key}')">Delete</button></td>
+            </tr>`;
+        });
+        document.getElementById('giftCodesTable').innerHTML = `<thead><tr><th>Code</th><th>Amount</th><th>Status</th><th>Redeemed By</th><th>Created</th><th>Expiry</th><th>Action</th></tr></thead><tbody>${html || '<tr><td colspan="7">No gift codes</td></tr>'}</tbody>`;
+    }
+    
+    async function loadSettings() {
+        const snap = await db.ref('settings').once('value');
+        const s = snap.val() || {};
+        document.getElementById('supportLink').value = s.supportLink || '';
+        document.getElementById('paymentNumber').value = s.paymentNumber || '01838613781';
+        document.getElementById('minBet').value = s.minBet || 3;
+        document.getElementById('minDeposit').value = s.minDeposit || 50;
+        document.getElementById('minWithdraw').value = s.minWithdraw || 100;
+        document.getElementById('globalNotice').value = s.globalNotice || '';
+    }
+    
+    // Action Functions
+    window.approveDeposit = async (id, amount, uid) => {
+        if(confirm(`Approve deposit of ৳${amount}?`)) {
+            await db.ref(`deposits/${id}`).update({ status: 'approved' });
+            await db.ref(`users/${uid}/depositBalance`).transaction(b => (b || 0) + amount);
+            await db.ref(`users/${uid}/hasDeposited`).set(true);
+            loadDeposits(); loadStats();
+        }
+    };
+    window.rejectDeposit = async (id, uid) => {
+        if(confirm("Reject deposit?")) {
+            await db.ref(`deposits/${id}`).update({ status: 'rejected' });
+            loadDeposits();
+        }
+    };
+    window.approveWithdraw = async (id, amount, uid) => {
+        if(confirm(`Approve withdrawal of ৳${amount}?`)) {
+            await db.ref(`withdrawals/${id}`).update({ status: 'approved' });
+            loadWithdrawals(); loadStats();
+        }
+    };
+    window.rejectWithdraw = async (id, uid, amount) => {
+        if(confirm("Reject withdrawal? Refund amount?")) {
+            await db.ref(`withdrawals/${id}`).update({ status: 'rejected' });
+            await db.ref(`users/${uid}/winningBalance`).transaction(b => (b || 0) + amount);
+            loadWithdrawals(); loadStats();
+        }
+    };
+    window.toggleUserStatus = async (uid, currentStatus) => {
+        const newStatus = currentStatus === 'suspended' ? 'active' : 'suspended';
+        if(confirm(`Set user status to ${newStatus}?`)) {
+            await db.ref(`users/${uid}/status`).set(newStatus);
+            loadUsers();
+        }
+    };
+    window.deleteUser = async (uid) => {
+        if(confirm("⚠️ Delete user permanently? This cannot be undone!")) {
+            await db.ref(`users/${uid}`).remove();
+            await db.ref(`bets/${uid}`).remove();
+            loadUsers(); loadStats();
+        }
+    };
+    window.addBalance = async (uid) => {
+        let amt = prompt("Enter amount to add (to winning balance):");
+        if(amt && !isNaN(amt) && amt > 0) {
+            await db.ref(`users/${uid}/winningBalance`).transaction(b => (b || 0) + parseFloat(amt));
+            loadUsers();
+            alert("Balance added!");
+        }
+    };
+    window.deleteGiftCode = async (key) => {
+        if(confirm("Delete gift code?")) {
+            await db.ref(`giftCodes/${key}`).remove();
+            loadGiftCodes();
+        }
+    };
+    
+    document.getElementById('createGiftBtn').onclick = async () => {
+        let amount = parseFloat(document.getElementById('giftAmount').value);
+        let custom = document.getElementById('customCode').value.trim();
+        let days = parseInt(document.getElementById('expiryDays').value) || 30;
+        if(isNaN(amount) || amount <= 0) { alert("Enter valid amount"); return; }
+        let code = custom || Math.random().toString(36).substring(2, 10).toUpperCase();
+        let expiry = Date.now() + (days * 86400000);
+        await db.ref('giftCodes').push({ code, amount, status: 'active', createdAt: Date.now(), expiry });
+        alert(`Gift code created: ${code}`);
+        document.getElementById('customCode').value = '';
+        loadGiftCodes();
+    };
+    
+    document.getElementById('saveSettingsBtn').onclick = async () => {
+        const settings = {
+            supportLink: document.getElementById('supportLink').value,
+            paymentNumber: document.getElementById('paymentNumber').value,
+            minBet: parseInt(document.getElementById('minBet').value) || 3,
+            minDeposit: parseInt(document.getElementById('minDeposit').value) || 50,
+            minWithdraw: parseInt(document.getElementById('minWithdraw').value) || 100,
+            updatedAt: Date.now()
+        };
+        await db.ref('settings').set(settings);
+        alert("Settings saved!");
+    };
+    
+    document.getElementById('updateNoticeBtn').onclick = async () => {
+        await db.ref('settings/globalNotice').set(document.getElementById('globalNotice').value);
+        alert("Notice updated!");
+    };
+    
+    document.getElementById('searchUserBtn').onclick = () => {
+        const term = document.getElementById('userSearch').value.toLowerCase();
+        const rows = document.querySelectorAll('#usersTable tbody tr');
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(term) ? '' : 'none';
+        });
+    };
+    
+    document.getElementById('refreshDepositsBtn').onclick = () => loadDeposits();
+    document.getElementById('refreshWithdrawsBtn').onclick = () => loadWithdrawals();
+    
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(btn.dataset.tab + 'Panel').classList.add('active');
+        };
+    });
+    
+    function startRealtimeListeners() {
+        const refs = ['deposits', 'withdrawals', 'users', 'giftCodes'];
+        refs.forEach(r => { db.ref(r).on('value', () => { if(currentAdmin) loadAllData(); }); });
+    }
+    
+    // Check if admin exists, if not create default
+    async function ensureAdmin() {
+        const adminEmail = "admin@bdclub.com";
+        const adminPass = "admin123";
+        try {
+            const userCred = await auth.signInWithEmailAndPassword(adminEmail, adminPass);
+            const adminCheck = await db.ref('admins/' + userCred.user.uid).once('value');
+            if(!adminCheck.exists()) {
+                await db.ref('admins/' + userCred.user.uid).set({ email: adminEmail, role: 'admin', createdAt: Date.now() });
+            }
+            await auth.signOut();
+        } catch(e) { console.log("Admin creation skipped"); }
+    }
+    ensureAdmin();
+</script>
+</body>
+</html>
